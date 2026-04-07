@@ -293,3 +293,28 @@ class TestInvoicePdfPreview:
         """Preview returns 404 for non-existent invoice."""
         response = auth_client.get("/invoices/99999/preview/")
         assert response.status_code == 404
+
+    def test_preview_pdf_with_multiple_payment_dues(self, auth_client, invoice, invoice_line, company_settings):
+        """PDF renders correctly when invoice has multiple payment dues."""
+        from apps.invoices.models import PaymentDue
+
+        PaymentDue.objects.create(
+            invoice=invoice, due_date=date(2026, 2, 15), amount=5000,
+            payment_method="MP05", paid=False,
+        )
+        PaymentDue.objects.create(
+            invoice=invoice, due_date=date(2026, 3, 15), amount=5000,
+            payment_method="MP05", paid=True, paid_at=date(2026, 3, 10),
+        )
+        invoice.sync_paid_status()
+
+        response = auth_client.get(f"/invoices/{invoice.pk}/preview/")
+        assert response.status_code == 200
+        assert response["Content-Type"] == "application/pdf"
+
+    def test_preview_pdf_no_payment_dues(self, auth_client, invoice, invoice_line, company_settings):
+        """PDF renders correctly with zero payment dues."""
+        assert invoice.payment_dues.count() == 0
+        response = auth_client.get(f"/invoices/{invoice.pk}/preview/")
+        assert response.status_code == 200
+        assert response["Content-Type"] == "application/pdf"
