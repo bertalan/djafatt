@@ -120,6 +120,7 @@ class PurchaseInvoiceEditView(LoginRequiredMixin, GroupPermissionMixin, UpdateVi
         ctx["withholding_amount"] = inv.withholding_tax_amount
         ctx["stamp_duty_applied"] = inv.stamp_duty_applied
         ctx["stamp_duty_amount"] = inv.stamp_duty_amount
+        ctx["cassa_previdenziale_amount"] = inv.cassa_previdenziale_amount
         if self.request.POST:
             ctx["formset"] = InvoiceLineFormSet(self.request.POST, instance=self.object)
             ctx["dues_formset"] = PaymentDueFormSet(self.request.POST, instance=self.object, prefix="dues")

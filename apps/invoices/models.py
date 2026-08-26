@@ -30,6 +30,33 @@ class SdiStatus(models.TextChoices):
     OUTCOME_POSITIVE = "EC", "Esito cedente (EC)"
 
 
+class CassaPrevidenzialeType(models.TextChoices):
+    """TipoCassa — tabella ufficiale FatturaPA (documentazione dal 1/10/2020)."""
+
+    TC01 = "TC01", "TC01 — Cassa naz. previdenza avvocati e procuratori legali"
+    TC02 = "TC02", "TC02 — Cassa previdenza dottori commercialisti"
+    TC03 = "TC03", "TC03 — Cassa previdenza e assistenza geometri"
+    TC04 = "TC04", "TC04 — Cassa naz. previdenza ingegneri e architetti liberi professionisti"
+    TC05 = "TC05", "TC05 — Cassa nazionale del notariato"
+    TC06 = "TC06", "TC06 — Cassa naz. previdenza ragionieri e periti commerciali"
+    TC07 = "TC07", "TC07 — ENASARCO (agenti e rappresentanti di commercio)"
+    TC08 = "TC08", "TC08 — ENPACL (consulenti del lavoro)"
+    TC09 = "TC09", "TC09 — ENPAM (medici)"
+    TC10 = "TC10", "TC10 — ENPAF (farmacisti)"
+    TC11 = "TC11", "TC11 — ENPAV (veterinari)"
+    TC12 = "TC12", "TC12 — ENPAIA (impiegati agricoltura)"
+    TC13 = "TC13", "TC13 — Fondo previdenza spedizionieri e agenzie marittime"
+    TC14 = "TC14", "TC14 — INPGI (giornalisti)"
+    TC15 = "TC15", "TC15 — ONAOSI (orfani sanitari)"
+    TC16 = "TC16", "TC16 — CASAGIT (giornalisti)"
+    TC17 = "TC17", "TC17 — EPPI (periti industriali)"
+    TC18 = "TC18", "TC18 — EPAP (pluricategoriale)"
+    TC19 = "TC19", "TC19 — ENPAB (biologi)"
+    TC20 = "TC20", "TC20 — ENPAPI (infermieri)"
+    TC21 = "TC21", "TC21 — ENPAP (psicologi)"
+    TC22 = "TC22", "TC22 — INPS"
+
+
 # SDI statuses that lock the invoice from editing
 SDI_LOCKED_STATUSES = frozenset({
     SdiStatus.SENT, SdiStatus.DELIVERED, SdiStatus.RECEIVED,
@@ -161,6 +188,17 @@ class Invoice(models.Model):
     withholding_tax_enabled = models.BooleanField(default=False)
     withholding_tax_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     withholding_tax_amount = models.IntegerField(default=0)  # cents
+
+    # --- Cassa previdenziale (contributo integrativo professionale) ---
+    cassa_previdenziale_enabled = models.BooleanField(default=False)
+    cassa_previdenziale_type = models.CharField(
+        max_length=4, blank=True, default="", choices=CassaPrevidenzialeType.choices,
+    )
+    cassa_previdenziale_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)  # AlCassa
+    cassa_previdenziale_vat_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)  # AliquotaIVA
+    cassa_previdenziale_vat_nature = models.CharField(max_length=10, blank=True, default="")  # Natura se esente IVA
+    cassa_previdenziale_subject_to_withholding = models.BooleanField(default=False)  # Ritenuta=SI
+    cassa_previdenziale_amount = models.IntegerField(default=0)  # cents, calcolato
 
     # --- Payment ---
     payment_method = models.CharField(max_length=10, blank=True, default="")

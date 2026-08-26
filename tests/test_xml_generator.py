@@ -124,6 +124,29 @@ class TestXmlGenerator:
         xml = InvoiceXmlGenerator().generate(invoice)
         assert "TD01" in xml
 
+    def test_cassa_previdenziale_in_xml(self, invoice, company_settings, vat_rate_22):
+        """Cassa previdenziale is emitted and folded into DatiRiepilogo + ImportoTotaleDocumento."""
+        from apps.invoices.models import InvoiceLine
+        from apps.sdi.services.xml_generator import InvoiceXmlGenerator
+
+        invoice.cassa_previdenziale_enabled = True
+        invoice.cassa_previdenziale_type = "TC02"
+        invoice.cassa_previdenziale_percent = Decimal("4.00")
+        invoice.cassa_previdenziale_vat_percent = Decimal("22.00")
+        invoice.save()
+        InvoiceLine.objects.create(
+            invoice=invoice, description="Consulenza", quantity=1,
+            unit_price=50000, vat_rate=vat_rate_22, total=50000,
+        )
+        invoice.refresh_from_db()
+
+        xml = InvoiceXmlGenerator().generate(invoice)
+        assert "TC02" in xml
+        assert "20.00" in xml  # ImportoContributoCassa
+        assert "520.00" in xml  # ImponibileImporto (500 + 20 cassa)
+        assert "114.40" in xml  # Imposta (22% di 520)
+        assert "634.40" in xml  # ImportoTotaleDocumento
+
 
 @pytest.mark.django_db
 class TestXmlDatiPagamento:

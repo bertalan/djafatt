@@ -60,4 +60,8 @@ coverage.xml
 #other
 .github/
 .pytest_cache/
-deploy.shtest_aruba.py
+deploy.sh
+test_aruba.py
+
+# fatture reali di esempio (dati fiscali sensibili, non anonimizzati)
+IT02593020734_00B1B.xml

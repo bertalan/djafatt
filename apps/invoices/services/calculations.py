@@ -16,6 +16,7 @@ class CalculationResult:
     withholding_tax_amount: int = 0
     stamp_duty_applied: bool = False
     stamp_duty_amount: int = 0
+    cassa_previdenziale_amount: int = 0
 
 
 class TotalsCalculationService:
@@ -52,21 +53,35 @@ class TotalsCalculationService:
             if line.vat_rate and line.vat_rate.nature:
                 exempt_total += line.total
 
-        # 3. Withholding tax
+        # 3. Cassa previdenziale (contributo integrativo su parcella professionale).
+        # Il contributo concorre alla base imponibile IVA (propria aliquota) e al totale.
+        cassa_amount = 0
+        cassa_vat = 0
+        if invoice.cassa_previdenziale_enabled and invoice.cassa_previdenziale_percent > 0:
+            cassa_amount = round(total_net * invoice.cassa_previdenziale_percent / 100)
+            if invoice.cassa_previdenziale_vat_percent > 0:
+                cassa_vat = round(cassa_amount * invoice.cassa_previdenziale_vat_percent / 100)
+        total_vat += cassa_vat
+
+        # 4. Withholding tax — la base include il contributo cassa solo se
+        # DatiCassaPrevidenziale.Ritenuta = SI (cassa_previdenziale_subject_to_withholding).
         withholding_amount = 0
         if invoice.withholding_tax_enabled and invoice.withholding_tax_percent > 0:
-            withholding_amount = round(total_net * invoice.withholding_tax_percent / 100)
+            withholding_base = total_net
+            if invoice.cassa_previdenziale_subject_to_withholding:
+                withholding_base += cassa_amount
+            withholding_amount = round(withholding_base * invoice.withholding_tax_percent / 100)
 
-        # 4. Stamp duty (user-controlled checkbox)
+        # 5. Stamp duty (user-controlled checkbox)
         stamp_duty_applied = getattr(invoice, 'stamp_duty_applied', False)
         stamp_duty_amount = cls.STAMP_DUTY_AMOUNT if stamp_duty_applied else 0
 
-        # 5. Gross total
+        # 6. Gross total
         if invoice.split_payment:
             # Split payment: VAT not charged to client
-            total_gross = total_net - withholding_amount + stamp_duty_amount
+            total_gross = total_net + cassa_amount - withholding_amount + stamp_duty_amount
         else:
-            total_gross = total_net + total_vat - withholding_amount + stamp_duty_amount
+            total_gross = total_net + cassa_amount + total_vat - withholding_amount + stamp_duty_amount
 
         return CalculationResult(
             total_net=total_net,
@@ -75,6 +90,7 @@ class TotalsCalculationService:
             withholding_tax_amount=withholding_amount,
             stamp_duty_applied=stamp_duty_applied,
             stamp_duty_amount=stamp_duty_amount,
+            cassa_previdenziale_amount=cassa_amount,
         )
 
     @classmethod
@@ -84,8 +100,10 @@ class TotalsCalculationService:
         invoice.total_gross = result.total_gross
         invoice.withholding_tax_amount = result.withholding_tax_amount
         invoice.stamp_duty_amount = result.stamp_duty_amount
+        invoice.cassa_previdenziale_amount = result.cassa_previdenziale_amount
         invoice.save(update_fields=[
             "total_net", "total_vat", "total_gross",
             "withholding_tax_amount",
             "stamp_duty_amount",
+            "cassa_previdenziale_amount",
         ])

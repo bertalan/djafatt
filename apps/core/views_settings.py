@@ -33,6 +33,7 @@ _INVOICING_MAP = {
     "default_payment_method": "DEFAULT_PAYMENT_METHOD",
     "default_payment_terms": "DEFAULT_PAYMENT_TERMS",
     "default_withholding_tax_percent": "DEFAULT_WITHHOLDING_TAX_PERCENT",
+    "default_withholding_causale_pagamento": "DEFAULT_WITHHOLDING_CAUSALE_PAGAMENTO",
 }
 
 

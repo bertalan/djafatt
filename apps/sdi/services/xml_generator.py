@@ -16,10 +16,13 @@ from a38.fattura import (
     DatiAnagraficiCedentePrestatore,
     DatiAnagraficiCessionarioCommittente,
     DatiBeniServizi,
+    DatiBollo,
+    DatiCassaPrevidenziale,
     DatiGenerali,
     DatiGeneraliDocumento,
     DatiPagamento,
     DatiRiepilogo,
+    DatiRitenuta,
     DatiTrasmissione,
     DettaglioLinee,
     DettaglioPagamento,
@@ -74,6 +77,15 @@ class CompanySettings:
     @property
     def pec(self):
         return config.COMPANY_PEC
+
+    @property
+    def withholding_causale_pagamento(self):
+        return config.DEFAULT_WITHHOLDING_CAUSALE_PAGAMENTO
+
+    @property
+    def is_individual(self) -> bool:
+        """True if the company's tax code is a personal Codice Fiscale (16 chars)."""
+        return len(self.tax_code or "") == 16
 
 
 class InvoiceXmlGenerator:
@@ -179,6 +191,36 @@ class InvoiceXmlGenerator:
         doc.divisa = "EUR"
         doc.data = invoice.date.isoformat()
         doc.numero = invoice.number
+        doc.importo_totale_documento = f"{invoice.total_gross / 100:.2f}"
+
+        if invoice.withholding_tax_enabled and invoice.withholding_tax_amount:
+            company = CompanySettings()
+            rit = DatiRitenuta()
+            rit.tipo_ritenuta = "RT01" if company.is_individual else "RT02"
+            rit.importo_ritenuta = f"{invoice.withholding_tax_amount / 100:.2f}"
+            rit.aliquota_ritenuta = f"{invoice.withholding_tax_percent:.2f}"
+            rit.causale_pagamento = company.withholding_causale_pagamento
+            doc.dati_ritenuta = [rit]
+
+        if invoice.stamp_duty_applied and invoice.stamp_duty_amount:
+            bollo = DatiBollo()
+            bollo.bollo_virtuale = "SI"
+            bollo.importo_bollo = f"{invoice.stamp_duty_amount / 100:.2f}"
+            doc.dati_bollo = bollo
+
+        if invoice.cassa_previdenziale_enabled and invoice.cassa_previdenziale_type:
+            cassa = DatiCassaPrevidenziale()
+            cassa.tipo_cassa = invoice.cassa_previdenziale_type
+            cassa.al_cassa = f"{invoice.cassa_previdenziale_percent:.2f}"
+            cassa.importo_contributo_cassa = f"{invoice.cassa_previdenziale_amount / 100:.2f}"
+            cassa.imponibile_cassa = f"{invoice.total_net / 100:.2f}"
+            cassa.aliquota_iva = f"{invoice.cassa_previdenziale_vat_percent:.2f}"
+            if invoice.cassa_previdenziale_subject_to_withholding:
+                cassa.ritenuta = "SI"
+            if invoice.cassa_previdenziale_vat_percent == 0:
+                cassa.natura = invoice.cassa_previdenziale_vat_nature or "N1"
+            doc.dati_cassa_previdenziale = [cassa]
+
         dg.dati_generali_documento = doc
         return dg
 
@@ -206,15 +248,38 @@ class InvoiceXmlGenerator:
         return lines
 
     def _build_riepilogo(self, invoice) -> list:
-        riepilogo = []
+        """Build DatiRiepilogo rows, one per (aliquota_iva, natura) bucket.
+
+        The cassa previdenziale contribution is folded into the bucket
+        matching its own aliquota/natura, per FatturaPA reconciliation rules
+        (ImportoTotaleDocumento = sum(Imponibile+Imposta) + Bollo - Ritenute).
+        """
+        buckets: dict[tuple, dict] = {}
         for summary in invoice.get_vat_summary():
+            key = (summary["vat_rate"].percent, summary["vat_rate"].nature)
+            buckets[key] = {
+                "taxable": summary["taxable"],
+                "vat": summary["vat"],
+                "nature": summary["vat_rate"].nature,
+            }
+
+        if invoice.cassa_previdenziale_enabled and invoice.cassa_previdenziale_type:
+            nature = "" if invoice.cassa_previdenziale_vat_percent else (invoice.cassa_previdenziale_vat_nature or "N1")
+            key = (invoice.cassa_previdenziale_vat_percent, nature)
+            bucket = buckets.setdefault(key, {"taxable": 0, "vat": 0, "nature": nature})
+            bucket["taxable"] += invoice.cassa_previdenziale_amount
+            cassa_vat = round(invoice.cassa_previdenziale_amount * invoice.cassa_previdenziale_vat_percent / 100)
+            bucket["vat"] += cassa_vat
+
+        riepilogo = []
+        for (percent, _nature), bucket in buckets.items():
             dr = DatiRiepilogo()
-            dr.aliquota_iva = f"{summary['vat_rate'].percent:.2f}"
-            dr.imponibile_importo = f"{summary['taxable'] / 100:.2f}"
-            dr.imposta = f"{summary['vat'] / 100:.2f}"
+            dr.aliquota_iva = f"{percent:.2f}"
+            dr.imponibile_importo = f"{bucket['taxable'] / 100:.2f}"
+            dr.imposta = f"{bucket['vat'] / 100:.2f}"
             dr.esigibilita_iva = invoice.vat_payability
-            if summary["vat_rate"].nature:
-                dr.natura = summary["vat_rate"].nature
+            if bucket["nature"]:
+                dr.natura = bucket["nature"]
             riepilogo.append(dr)
         return riepilogo
 

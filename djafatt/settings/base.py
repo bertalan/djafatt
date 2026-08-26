@@ -166,6 +166,7 @@ CONSTANCE_CONFIG = {
     "COMPANY_LOGO_URL": ("", "Company logo URL"),
     "SETUP_COMPLETED": (False, "Initial setup wizard completed"),
     "DEFAULT_WITHHOLDING_TAX_PERCENT": (20.0, "Default withholding tax %"),
+    "DEFAULT_WITHHOLDING_CAUSALE_PAGAMENTO": ("A", "Causale pagamento ritenuta d'acconto (A-P)"),
     "DEFAULT_PAYMENT_METHOD": ("MP05", "Default payment method code"),
     "DEFAULT_PAYMENT_TERMS": ("TP02", "Default payment terms code"),
     "COMPANY_BANK_NAME": ("", "Bank name"),

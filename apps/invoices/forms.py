@@ -132,6 +132,9 @@ class InvoiceForm(forms.ModelForm):
             "withholding_tax_enabled", "withholding_tax_percent",
             "vat_payability", "split_payment",
             "stamp_duty_applied",
+            "cassa_previdenziale_enabled", "cassa_previdenziale_type",
+            "cassa_previdenziale_percent", "cassa_previdenziale_vat_percent",
+            "cassa_previdenziale_subject_to_withholding",
         ]
         widgets = {
             "number": forms.TextInput(attrs={"class": "input input-bordered w-full"}),
@@ -154,6 +157,29 @@ class InvoiceForm(forms.ModelForm):
                 "hx-target": "#totals-sidebar",
                 "hx-include": "closest form",
             }),
+            "cassa_previdenziale_enabled": forms.CheckboxInput(attrs={
+                "class": "checkbox",
+                "hx-post": "/invoices/lines/totals/",
+                "hx-trigger": "change",
+                "hx-target": "#totals-sidebar",
+                "hx-include": "closest form",
+            }),
+            "cassa_previdenziale_type": forms.Select(attrs={"class": "select select-bordered w-full"}),
+            "cassa_previdenziale_percent": forms.NumberInput(attrs={
+                "class": "input input-bordered w-full", "min": 0, "max": 100, "step": "0.01",
+                "hx-post": "/invoices/lines/totals/",
+                "hx-trigger": "input changed delay:300ms",
+                "hx-target": "#totals-sidebar",
+                "hx-include": "closest form",
+            }),
+            "cassa_previdenziale_vat_percent": forms.NumberInput(attrs={
+                "class": "input input-bordered w-full", "min": 0, "max": 100, "step": "0.01",
+                "hx-post": "/invoices/lines/totals/",
+                "hx-trigger": "input changed delay:300ms",
+                "hx-target": "#totals-sidebar",
+                "hx-include": "closest form",
+            }),
+            "cassa_previdenziale_subject_to_withholding": forms.CheckboxInput(attrs={"class": "checkbox"}),
         }
 
     def __init__(self, *args, invoice_type="sales", **kwargs):
@@ -165,6 +191,10 @@ class InvoiceForm(forms.ModelForm):
         if not self.instance.pk and seq_qs.count() == 1:
             self.initial.setdefault("sequence", seq_qs.first().pk)
         self.fields["number"].required = False
+        # Cassa previdenziale is opt-in: only meaningful when enabled, so the
+        # percent fields must not block submission when left blank/untouched.
+        self.fields["cassa_previdenziale_percent"].required = False
+        self.fields["cassa_previdenziale_vat_percent"].required = False
 
         # Pre-fill payment defaults for new invoices (no pk yet)
         if not self.instance.pk:
@@ -178,6 +208,14 @@ class InvoiceForm(forms.ModelForm):
             for field, value in defaults.items():
                 if value and not self.initial.get(field):
                     self.initial[field] = value
+
+    def clean_cassa_previdenziale_percent(self):
+        value = self.cleaned_data.get("cassa_previdenziale_percent")
+        return value if value is not None else Decimal("0")
+
+    def clean_cassa_previdenziale_vat_percent(self):
+        value = self.cleaned_data.get("cassa_previdenziale_vat_percent")
+        return value if value is not None else Decimal("0")
 
 
 class SelfInvoiceForm(InvoiceForm):

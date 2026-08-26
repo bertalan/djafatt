@@ -223,6 +223,17 @@ class InvoiceXmlImportService:
             invoice.withholding_tax_enabled = True
             invoice.withholding_tax_percent = invoice_data["withholding_percent"]
 
+        # Cassa previdenziale (contributo integrativo professionale)
+        if invoice_data.get("cassa_previdenziale_type"):
+            invoice.cassa_previdenziale_enabled = True
+            invoice.cassa_previdenziale_type = invoice_data["cassa_previdenziale_type"]
+            invoice.cassa_previdenziale_percent = invoice_data.get("cassa_previdenziale_percent") or 0
+            invoice.cassa_previdenziale_vat_percent = invoice_data.get("cassa_previdenziale_vat_percent") or 0
+            invoice.cassa_previdenziale_vat_nature = invoice_data.get("cassa_previdenziale_vat_nature", "")
+            invoice.cassa_previdenziale_subject_to_withholding = invoice_data.get(
+                "cassa_previdenziale_subject_to_withholding", False,
+            )
+
         # Stamp duty
         if invoice_data.get("stamp_duty"):
             invoice.stamp_duty_applied = True
@@ -374,6 +385,22 @@ class InvoiceXmlImportService:
                 data["withholding_percent"] = Decimal(self._text(ritenuta, "AliquotaRitenuta") or "0")
             except InvalidOperation:
                 pass
+
+        # Cassa previdenziale — supportiamo il caso comune di un'unica cassa
+        # (la stragrande maggioranza delle parcelle professionali ne ha una sola).
+        cassa = self._find(general, "DatiCassaPrevidenziale")
+        if cassa is not None:
+            data["cassa_previdenziale_type"] = self._text(cassa, "TipoCassa") or ""
+            try:
+                data["cassa_previdenziale_percent"] = Decimal(self._text(cassa, "AlCassa") or "0")
+            except InvalidOperation:
+                pass
+            try:
+                data["cassa_previdenziale_vat_percent"] = Decimal(self._text(cassa, "AliquotaIVA") or "0")
+            except InvalidOperation:
+                pass
+            data["cassa_previdenziale_vat_nature"] = self._text(cassa, "Natura") or ""
+            data["cassa_previdenziale_subject_to_withholding"] = self._text(cassa, "Ritenuta") == "SI"
 
         # Stamp duty
         bollo = self._find(general, "DatiBollo")

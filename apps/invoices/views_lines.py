@@ -77,6 +77,10 @@ def calculate_totals_partial(request):
         split_payment: bool = False
         stamp_duty_applied: bool = False
         type: str = "sales"
+        cassa_previdenziale_enabled: bool = False
+        cassa_previdenziale_percent: Decimal = Decimal("0")
+        cassa_previdenziale_vat_percent: Decimal = Decimal("0")
+        cassa_previdenziale_subject_to_withholding: bool = False
 
     fake_invoice = _FakeInvoice(
         withholding_tax_enabled=request.POST.get("withholding_tax_enabled") == "on",
@@ -84,6 +88,10 @@ def calculate_totals_partial(request):
         split_payment=request.POST.get("split_payment") == "on",
         stamp_duty_applied=request.POST.get("stamp_duty_applied") == "on",
         type=request.POST.get("invoice_type", "sales"),
+        cassa_previdenziale_enabled=request.POST.get("cassa_previdenziale_enabled") == "on",
+        cassa_previdenziale_percent=Decimal(request.POST.get("cassa_previdenziale_percent", "0") or "0"),
+        cassa_previdenziale_vat_percent=Decimal(request.POST.get("cassa_previdenziale_vat_percent", "0") or "0"),
+        cassa_previdenziale_subject_to_withholding=request.POST.get("cassa_previdenziale_subject_to_withholding") == "on",
     )
     result = TotalsCalculationService.compute_preview(lines, fake_invoice)
 
@@ -94,6 +102,7 @@ def calculate_totals_partial(request):
         "withholding_amount": result.withholding_tax_amount,
         "stamp_duty_applied": result.stamp_duty_applied,
         "stamp_duty_amount": result.stamp_duty_amount,
+        "cassa_previdenziale_amount": result.cassa_previdenziale_amount,
     }, request=request)
     return HttpResponse(html)
 

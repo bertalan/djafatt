@@ -98,6 +98,11 @@
                     <div class="form-control"><label class="label"><span class="label-text">Esigibilità IVA</span></label>{{ form.vat_payability }}</div>
                     <div class="form-control"><label class="label cursor-pointer justify-start gap-3">{{ form.withholding_tax_enabled }}<span class="label-text">Ritenuta d'acconto</span></label></div>
                     <div class="form-control"><label class="label"><span class="label-text">% Ritenuta</span></label>{{ form.withholding_tax_percent }}</div>
+                    <div class="form-control"><label class="label cursor-pointer justify-start gap-3">{{ form.cassa_previdenziale_enabled }}<span class="label-text">Cassa previdenziale</span></label></div>
+                    <div class="form-control"><label class="label"><span class="label-text">Tipo cassa</span></label>{{ form.cassa_previdenziale_type }}</div>
+                    <div class="form-control"><label class="label"><span class="label-text">% Cassa</span></label>{{ form.cassa_previdenziale_percent }}</div>
+                    <div class="form-control"><label class="label"><span class="label-text">% IVA su cassa</span></label>{{ form.cassa_previdenziale_vat_percent }}</div>
+                    <div class="form-control"><label class="label cursor-pointer justify-start gap-3">{{ form.cassa_previdenziale_subject_to_withholding }}<span class="label-text">Cassa soggetta a ritenuta</span></label></div>
                 </div>
                 <div class="form-control mt-4"><label class="label"><span class="label-text">Note</span></label>{{ form.notes }}</div>
             </div>

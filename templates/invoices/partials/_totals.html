@@ -8,6 +8,12 @@
         <span>IVA</span>
         <span>{{ total_vat|format_cents_eur }}</span>
     </div>
+    {% if cassa_previdenziale_amount %}
+    <div class="flex justify-between">
+        <span>Cassa previdenziale</span>
+        <span>{{ cassa_previdenziale_amount|format_cents_eur }}</span>
+    </div>
+    {% endif %}
     {% if withholding_amount %}
     <div class="flex justify-between text-error">
         <span>Ritenuta</span>

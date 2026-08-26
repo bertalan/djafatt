@@ -136,6 +136,12 @@
         <td class="label">IVA</td>
         <td class="right">{{ invoice.total_vat|format_cents_eur }}</td>
     </tr>
+    {% if invoice.cassa_previdenziale_enabled and invoice.cassa_previdenziale_amount %}
+    <tr>
+        <td class="label">Cassa previdenziale ({{ invoice.cassa_previdenziale_percent }}%)</td>
+        <td class="right">{{ invoice.cassa_previdenziale_amount|format_cents_eur }}</td>
+    </tr>
+    {% endif %}
     {% if invoice.withholding_tax_enabled and invoice.withholding_tax_amount %}
     <tr>
         <td class="label">Ritenuta d'acconto</td>

@@ -194,6 +194,10 @@ class InvoicingSettingsForm(forms.Form):
         label="% Ritenuta d'acconto default", required=False, min_value=0, max_value=100,
         widget=forms.NumberInput(attrs={"class": _W, "step": "0.01"}),
     )
+    default_withholding_causale_pagamento = forms.CharField(
+        label="Causale pagamento ritenuta", required=False, min_length=1, max_length=1,
+        widget=forms.TextInput(attrs={"class": _W, "maxlength": 1}),
+    )
 
 
 # ---------------------------------------------------------------------------

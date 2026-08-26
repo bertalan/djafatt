@@ -119,6 +119,10 @@
                 <label class="label"><span class="label-text">% Ritenuta d'acconto default</span></label>
                 {{ invoicing_form.default_withholding_tax_percent }}
             </div>
+            <div class="form-control">
+                <label class="label"><span class="label-text">Causale pagamento ritenuta</span></label>
+                {{ invoicing_form.default_withholding_causale_pagamento }}
+            </div>
         </div>
         <div class="mt-6">
             <button type="submit" class="btn btn-primary">Salva impostazioni fatturazione</button>
