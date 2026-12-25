@@ -1,6 +1,6 @@
 [Unit]
 Description=djafatt gunicorn
-After=network.target postgresql.service redis-server.service
+After=network.target pgsql.service redis-server.service
 
 [Service]
 User=djafatt
