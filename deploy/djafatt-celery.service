@@ -3,8 +3,8 @@ Description=djafatt celery worker
 After=network.target postgresql.service redis-server.service
 
 [Service]
-User=www
-Group=www
+User=djafatt
+Group=djafatt
 WorkingDirectory=/www/wwwroot/fatt.betabi.it
 EnvironmentFile=/www/wwwroot/fatt.betabi.it/.env
 ExecStart=/www/wwwroot/fatt.betabi.it/venv/bin/celery -A djafatt worker \
